@@ -1,0 +1,48 @@
+# n_rows, n_cols
+15, 27
+# gamma, epsilon
+0.999, 0.0001
+# q-learning epsilon start, end, decay, learning rate
+1.0, 0.1, 0.995, 0.05
+# VI time targets (min score target, max score target)
+0.01, 0.002
+# PI time targets (min score target, max score target)
+0.01, 0.003
+# QL time targets (min score target, max score target)
+0.1, 0.015
+# VI iterations targets (min score target, max score target)
+878, 439
+# PI iterations targets (min score target, max score target)
+32, 16
+# reward target
+-836.4, -418.2
+# trapdoor probability
+0.4
+# jump probability
+0.1
+# walking probabilities
+0.2, 0.6, 0.2
+# ladder fall probability
+0.2
+# collision penalty
+1.0
+# game over penalty
+500.0
+# episode seed
+1894
+# grid data
+XXXXXXXXXXXXXXXXXXXXXXXXXXX
+X                         X
+X=XXTX=XTX=XXX=XTXXTXXX=X=X
+X=X   =X  =   =  XX X X=X=X
+X=XXXX=XC = G = CXX X  = =X
+X=   X=XXXXTXTXXXX CX=XXTXX
+XXTXXX=    C     X XX=X   X
+X     =XXTXX C       =X XTX
+X=XXTXXXX XXXXTXX=XXX=XCX X
+X=X    CX   P   X=XXX=XXX X
+X=X=XTXXX=XTXTX=X=XXX=X XCX
+X=X      =X X X=X=   =  XXX
+X=XXXXXTX=X X X=XXTXX=XXXXX
+X        = CX  =         CX
+XXXXXXXXXXXXXXXXXXXXXXXXXXX
