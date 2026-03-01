@@ -1,120 +1,134 @@
-# Assignment 2 Support Code
+AI – CheeseHunter MDP
 
-This is the support code for COMP3702 Assignment 2 "Cheese Hunter", 2025.
+📌 About
 
-The following files are provided:
+This repository contains support code and algorithm implementations for the COMP3702 Assignment 2: CheeseHunter MDP. The project demonstrates how to model a Markov Decision Process (MDP) and solve it using Value Iteration (VI), Policy Iteration (PI), and Q-learning.
 
-**game_env.py**
+The environment is stochastic and fully observable, with traps, levers, and goal tiles. The agent learns or plans optimal strategies to reach the goal while minimising penalties from traps and actions.
 
-This file contains a class representing a Cheese Hunter level environment, storing the dimensions of the environment, initial player position, exit (cheese) position, trap positions, targets for path cost, run time and number of nodes expanded, the tile type of each grid position, and a list of all available actions.
+Key highlights:
 
-This file contains a number of functions which will be useful in developing your solver:
+- Implementation of Value Iteration and Policy Iteration for planning with a known model.
 
-~~~~~
-__init__(filename)
-~~~~~
-Constructs a new instance based on the given input filename.
+- Q-learning for model-free reinforcement learning.
 
+- Analysis of trapdoor probabilities, game-over penalties, and discount factors on policy decisions.
 
-~~~~~
-get_init_state()
-~~~~~
-Returns a GameState object (see below) representing the initial state of the level.
+- Efficient environment handling with cached states, transitions, and valid actions.
 
+This repository is ideal for studying classical AI planning vs. model-free RL in a controlled environment.
 
-~~~~~
-perform_action(state, action)
-~~~~~
-Simulates the outcome of performing the given 'action' starting from the given 'state', where 'action' is an element of GameEnv.ACTIONS and 'state' is a GameState object. Returns a tuple (success, reward, next_state, terminal), where success is True (if the action can be performed) or False (if the action is cannot be performed), reward is a float of the reward received from performing the action from the state, next_state is a GameState object of the next state the player ends up in, and terminal is True (if the state is solved or game over) or False (if the state is not solved or game over).
+📁 Repository Structure
 
+File / Folder	Description
 
-~~~~~
-is_solved(state)
-~~~~~
-Checks whether the given 'state' (a GameState object) is solved (i.e. player at exit). Returns True (solved) or False (not solved).
+- game_env.py	Simulates the CheeseHunter environment and movement rules.
 
+- game_state.py	Represents states (agent positions, lever status).
 
-~~~~~
-is_game_over(state)
-~~~~~
-Checks whether the given 'state' (a GameState object) results in game over (i.e. the player is standing on a cheese trap). Returns True (game over) or False (not game over).
+- play_game.py	Interactive terminal game mode.
 
+- solution.py	Starter template for implementing VI, PI, or Q-learning.
 
-~~~~~
-render(state)
-~~~~~
-Prints a graphical representation of the given 'state' (a GameState object) to the terminal - you may find this useful for debugging.
+- tester.py	Automated test harness for algorithm evaluation.
 
+- testcases/	Input files defining different environment layouts.
 
-**game_state.py**
+- Report.pdf	Detailed report with analysis, tables, and results.
 
-This file contains a class representing a Cheese Hunter state, storing the position of the player in the level.
+- Spec.pdf	Assignment specification and requirements.
 
-~~~~~
-__init__(row, col)
-~~~~~
-Constructs a new GameState instance, where row and column are integers between 0 and n_rows, n_cols respectively.
+🧠 MDP Components
 
+- States (S): Agent’s position on the grid; terminal states occur on goal or trap.
 
-**play_game.py**
+- Actions (A): walk left, walk right, jump, climb, drop, each with preconditions.
 
-This file contains a script which launches an interactive game session when run. Becoming familiar with the game mechanics may be helpful in designing your solution.
+- Transition Function (T): Stochastic, includes ladder slips, jump offsets, trapdoor openings.
 
-To start playing, try:
-`python play_game.py testcases/level_1.txt`
+- Rewards (R): Action costs, trap penalties, goal rewards; used in Bellman updates.
 
-The script takes 1 command line argument:
-- input_filename, which must be a valid testcase file (e.g. one of the provided files in the testcases directory)
+The discount factor γ ensures convergence and balances short-term vs. long-term policy evaluation.
 
-When prompted for an action, type one of the available action strings (e.g. wr, wl, etc) and press enter to perform the entered action (make sure the terminal and not the display window is selected when entering actions).
+🛠 Algorithms Implemented
+🔹 Value Iteration (VI)
 
+- Uses synchronous Bellman backups across cached reachable states.
 
-**solution.py**
+- Converges when the maximum value change ≤ EPSILON.
 
-Template file for you to implement your solution to Assignment 2.
+🔹 Policy Iteration (PI)
 
-You should implement each of the method stubs contained in this file. You may add additional methods and/or classes to this file if you wish. You may also create additional source files and import to this file if you wish.
+- In-place Gauss–Seidel policy evaluation.
 
-We recommend you implement Value Iteration first, then attempt Policy Iteration after your Value Iteration implementation is working, then Q-Learning.
+- Greedy policy improvement with tie tolerance.
 
+- Faster convergence than VI in practice, especially on large maps.
 
-**tester.py**
+🔹 Q-learning
 
-This file contains a script which can be used to debug and/or evaluate your solution.
+- Model-free RL with sampled trajectories.
 
-The script takes up to 3 command line arguments:
-- search_type, which should be "vi", "pi", or "ql"
-- testcase_filename, which must be a valid testcase file (e.g. one of the provided files in the testcases directory)
-- (optional) "-v" to enable visualisation of the resulting trajectory
+- Learns optimal policy from experience rather than a known model.
 
+- Confirms optimal policy scores on all testcases, though slower than VI for large maps.
 
-**testcases**
+🔹 Policy Behaviour Analysis
 
-A directory containing input files which can be used to evaluate your solution.
+- Policies adapt to trapdoor probability (p_T) and game-over penalty (G).
 
-The format of a testcase file is:
-~~~~~
-n_rows, n_cols
-gamma, epsilon
-q-learning epsilon start, end, decay, learning rate
-VI time targets (min score target, max score target)
-PI time targets (min score target, max score target)
-QL time targets (min score target, max score target)
-VI iterations targets (min score target, max score target)
-PI iterations targets (min score target, max score target)
-reward target
-trapdoor probability
-jump probability
-walking probabilities
-ladder fall probability
-collision penalty
-game over penalty
-episode seed
-grid data
+- Low risk / low penalty → risky shortcuts preferred.
 
-grid_data (row 1)
-...
-grid_data (row n_rows)
-~~~~~
+- Medium risk / high penalty → mixed strategy.
 
-Testcase files can contain comments, starting with '#', which are ignored by the input file parser.
+- High risk → safe detours dominate.
+
+-Confirms Bellman optimality intuition: high expected penalty shifts policy toward safer paths.
+
+📊 Performance Observations
+
+Algorithm	Iterations	Time (s)	Notes
+
+- VI	51–640	0.0001–0.461	Gradual propagation across state space
+
+- PI	6–16	0.0003–0.052	Fewer iterations, slightly more per iteration
+
+- QL	N/A	0.0006–0.013	Model-free; converges with sufficient episodes
+
+- Observation: Model-based VI/PI converge faster than Q-learning but require a known environment model.
+
+- Trade-off: Q-learning is slower but does not require transition knowledge.
+
+🧠 Getting Started
+
+- Interactive Play
+
+- python play_game.py testcases/level_1.txt
+
+- Running Algorithm Evaluation
+
+- python tester.py [algorithm] [testcase_filename] [-v]
+
+- [algorithm] can be vi, pi, or qlearning.
+
+-v enables trajectory visualisation.
+
+🎓 Learning Outcomes
+
+By completing this project, you demonstrate proficiency in:
+
+1. MDP Modelling & Analysis – Formulating state space, action space, transition dynamics, and reward functions for stochastic, fully observable environments.
+
+2. Classical Planning Algorithms – Implementing Value Iteration and Policy Iteration to compute optimal policies, understanding convergence, and balancing computational efficiency with policy quality.
+
+3. Reinforcement Learning – Applying Q-learning for model-free learning, exploring trade-offs between exploration, sample efficiency, and policy optimality.
+
+4. Heuristic Design & Admissibility – Designing heuristics (if integrated with A*) that capture movement costs, lever order, and action overheads while ensuring admissibility in A* search.
+
+5. Algorithm Evaluation & Experimentation – Measuring runtime, iteration count, convergence speed, and policy behaviour under varying trapdoor probabilities and penalties.
+
+6. Decision-Making under Uncertainty – Analysing how stochastic outcomes and penalties influence optimal paths and risk-sensitive strategies.
+
+7. Software Engineering Skills – Using state caching, precomputed valid actions, and outcome memoization to improve efficiency in AI simulations.
+
+8. Reporting & Communication – Documenting methodology, results, and insights clearly, including tables, charts, and structured explanations suitable for academic or portfolio presentation.
