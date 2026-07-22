@@ -1,32 +1,16 @@
 from typing import Dict, List, Tuple
 from collections import deque
 import math
-import random
 
 from game_env import GameEnv
 from game_state import GameState
 
-"""
-solution.py
-
-This file is a template you should use to implement your solution.
-
-You should implement each of the method stubs below. You may add additional methods and/or classes to this file if you 
-wish. You may also create additional source files and import to this file if you wish.
-
-COMP3702 Assignment 2 "Cheese Hunter" Support Code, 2025
-"""
+"""Model-based planners for the Cheese Hunter stochastic grid world."""
 
 
 class Solver:
 
     def __init__(self, game_env: GameEnv):
-        #
-        #
-        # TODO: Define any class instance variables you require (e.g. dictionary mapping state to VI value) here.
-        #
-        #
-
         self.game_env: GameEnv = game_env
 
         # Shared caches
@@ -47,37 +31,6 @@ class Solver:
         self.P_pi: Dict[GameState, str] = {}                  # current policy
         self.V_pi: Dict[GameState, float] = {}                # values under current policy
         self.PI_converged: bool = False
-
-        # ---- Q-learning ----
-        self.ql_iterations = 0
-        self.ql_epsilon = None
-
-    @staticmethod
-    def get_student_number():
-        """Please enter your student number as a return string to this method."""
-        return "48996066"
-
-    @staticmethod
-    def get_testcases():
-        """
-        Select which testcases you wish the autograder to test you on.
-        The autograder will not run any excluded testcases.
-        e.g. [1, 4, 5] will only run testcases 1, 4, and 5, excluding, 2 and 3.
-        :return: a list containing which testcase numbers to run (testcases in 1-5).
-        """
-        return [1, 2, 3, 4, 5]
-        
-
-    @staticmethod
-    def get_solution():
-        """
-        Select which solution you wish the autograder to run, VI (Value Iteration), PI (Policy Iteration),
-        and/or QL (Q-Learning). The autograder will only run the specified solution methods.
-        :return: a list of strings containing which search methods to run ("value_iteration" to  run VI,
-        "policy_iteration" to run PI, and "q-learning" to run QL).
-        """
-        #return ["value_iteration", "policy_iteration", "q-learning"]
-        return ["value_iteration", "policy_iteration"]
 
     # === Value Iteration ==============================================================================================
 
@@ -124,15 +77,7 @@ class Solver:
         self.vi_last_delta = math.inf
 
     def vi_is_converged(self):
-        """
-        Check if Value Iteration has reached convergence.
-        :return: True if converged, False otherwise
-        """
-        #
-        # TODO: Implement code to check if Value Iteration has reached convergence here.
-        #
-        # In order to ensure compatibility with tester, you should avoid adding additional arguments to this function.
-        #
+        """Return whether Value Iteration reached the convergence threshold."""
         return self.V_converged
 
     def _q_value(self, s: GameState, a: str, Vref: Dict[GameState, float]) -> float:
@@ -143,14 +88,7 @@ class Solver:
         return total
     
     def vi_iteration(self):
-        """
-        Perform a single iteration of Value Iteration (i.e. loop over the state space once).
-        """
-        #
-        # TODO: Implement code to perform a single iteration of Value Iteration here.
-        #
-        # In order to ensure compatibility with tester, you should avoid adding additional arguments to this function.
-        #
+        """Perform one in-place Bellman sweep over the reachable states."""
         gamma = self.game_env.gamma
         eps = self.game_env.epsilon
 
@@ -206,10 +144,7 @@ class Solver:
         self.V_converged = (max_delta < eps)
 
     def vi_plan_offline(self):
-        """
-        Plan using Value Iteration.
-        """
-        # !!! In order to ensure compatibility with tester, you should not modify this method !!!
+        """Run Value Iteration until convergence."""
         self.vi_initialise()
         while True:
             self.vi_iteration()
@@ -219,17 +154,7 @@ class Solver:
                 break
 
     def vi_get_state_value(self, state: GameState):
-        """
-        Retrieve V(s) for the given state.
-        :param state: the current state
-        :return: V(s)
-        """
-        #
-        # TODO: Implement code to return the value V(s) for the given state (based on your stored VI values) here. If a
-        #  value for V(s) has not yet been computed, this function should return 0.
-        #
-        # In order to ensure compatibility with tester, you should avoid adding additional arguments to this function.
-        #
+        """Return the current value estimate for a state."""
         return self.V.get(state, 0.0)
 
     def vi_select_action(self, state: GameState):
@@ -319,21 +244,18 @@ class Solver:
         return self.PI_converged
 
     def pi_iteration(self):
-            """
-            One outer iteration: (limited) policy evaluation + one policy improvement.
-            This is Modified Policy Iteration with k-sweep evaluation for speed.
-            """
-            # 1) evaluate current policy
-            self._policy_evaluation_adaptive()
-            # 2) improve policy
-            changed = self._policy_improvement()
-            self.PI_converged = not changed
+        """Evaluate the current policy and perform one greedy improvement."""
+        self._policy_evaluation_adaptive()
+        changed = self._policy_improvement()
+        self.PI_converged = not changed
 
-            if changed and self._pi_eval_max_sweeps < 5 * max(50, len(self.states)):
+        if changed and self._pi_eval_max_sweeps < 5 * max(50, len(self.states)):
             self._pi_eval_max_sweeps = min(5 * max(50, len(self.states)),
-                                        int(self._pi_eval_max_sweeps * 1.5))
-            # also increase min_sweeps slightly, but not too fast
-            self._pi_eval_min_sweeps = min(self._pi_eval_min_sweeps + 2, self._pi_eval_max_sweeps // 2)
+                                            int(self._pi_eval_max_sweeps * 1.5))
+            self._pi_eval_min_sweeps = min(
+                self._pi_eval_min_sweeps + 2,
+                self._pi_eval_max_sweeps // 2,
+            )
     
     def _policy_evaluation_adaptive(self):
         """Gauss-Seidel + goal-oriented sorting + adaptive stopping."""
@@ -580,86 +502,3 @@ class Solver:
                         q.append(ns)
         self.states = list(seen)
         self.state_set = seen
-
-    # === Q-Learning =============================================================================================
-
-    def ql_initialise(self):
-        """
-        Initialise any variables required before the start of Q-Learning.
-        """
-        #
-        # TODO: Implement any initialisation for Q-Learning (e.g. building a list of states) here. You should not
-        #         #  perform q-learning in this method.
-        #
-        # In order to ensure compatibility with tester, you should avoid adding additional arguments to this function.
-        #
-        pass
-
-    def ql_iteration(self):
-        """
-        Perform a single iteration of Q-Learning (i.e. begin from init_state and run one episode, i.e. till the agent
-        reaches a terminal state).
-        """
-        #
-        # TODO: Implement code to perform a single iteration of Q-Learning here.
-        #
-        # In order to ensure compatibility with tester, you should avoid adding additional arguments to this function.
-        # You should also perform "self.ql_iterations += 1" at the start of an iteration and "self.ql_epsilon_decay()"
-        # at the end of an iteration.
-        #
-        self.ql_iterations += 1
-        self.ql_epsilon_decay()
-
-    def ql_epsilon_decay(self):
-        """
-        Decay the epsilon-greedy value for Q-Learning to choose between exploration vs exploitation.
-        """
-        self.ql_epsilon = max(
-            self.game_env.ql_epsilon_end,
-            self.game_env.ql_epsilon_start
-            * (self.game_env.ql_epsilon_decay**self.ql_iterations),
-        )
-
-    def ql_plan_offline(self):
-        """
-        Plan using Q-Learning.
-        """
-        # !!! In order to ensure compatibility with tester, you should not modify this method !!!
-        self.ql_initialise()
-        while True:
-            self.ql_iteration()
-
-    def ql_select_action(self, state: GameState):
-        """
-        Retrieve the optimal action for the given state (based on values computed by Q-Learning).
-        :param state: the current state
-        :return: optimal action for the given state (element of GameEnv.ACTIONS)
-        """
-        #
-        # TODO: Implement code to return the optimal action for the given state (based on your stored QL policy) here.
-        #
-        # In order to ensure compatibility with tester, you should avoid adding additional arguments to this function.
-        #
-        pass
-
-    def ql_get_state_action_value(self, state: GameState, action: str):
-        """
-        Retrieve the Q-value for a given state-action pair.
-        :param state: the current state
-        :param action: the current action
-        """
-        #
-        # TODO: Implement code to return the Q-value for a given state-action pair (based on the learned Q-values) here.
-        #
-        # In order to ensure compatibility with tester, you should avoid adding additional arguments to this function.
-        #
-        pass
-
-    # === Helper Methods ===============================================================================================
-    #
-    #
-    # TODO: Add any additional methods here
-    #
-    #
-
-

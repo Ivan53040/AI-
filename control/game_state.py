@@ -1,9 +1,7 @@
 """
 game_state.py
 
-This file contains a class representing a Cheese Hunter state. You should make use of this class in your solver.
-
-COMP3702 Assignment 2 "Cheese Hunter" Support Code, 2025
+Reference state representation from the original Cheese Hunter environment scaffold.
 """
 
 
@@ -11,7 +9,7 @@ class GameState:
     """
     Instance of a Cheese Hunter state. row and col represent the current player position.
 
-    You may use this class and its functions, but should avoid modifying it to ensure compatibility with the Tester.
+    The object is hashable so it can be used in deterministic policy evaluation.
     """
 
     def __init__(self, row, col):
