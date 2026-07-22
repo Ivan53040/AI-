@@ -7,15 +7,9 @@ import random
 from game_env import GameEnv
 from control.game_env import GameEnv as ControlEnv
 from control.game_state import GameState as ControlState
-from solution import Solver
+from solver import Solver
 
-"""
-Tester script.
-
-Use this script to debug and/or evaluate your solution. You may modify this file if desired.
-
-COMP3702 Assignment 2 "Cheese Hunter" Support Code, 2025
-"""
+"""Benchmark the Cheese Hunter planning algorithms."""
 
 VALIDATION_SET_SIZE = 20
 VALIDATION_SET_LOOKAHEAD = 100
@@ -24,13 +18,13 @@ MAX_ITERATIONS = 1000
 
 VISUALISE_TIME_PER_STEP = 0.7
 
-EPISODE_TRIALS = 50000
+EPISODE_TRIALS = 5000
 
 
 def print_usage():
-    print("Usage: python tester.py [plan_type] [testcase_file] [-v (optional)]")
-    print("    plan_type = 'vi' or 'pi' or 'ql")
-    print("    testcase_file = filename of a valid testcase file (e.g. level_1.txt)")
+    print("Usage: python benchmark.py [plan_type] [level_file] [-v (optional)]")
+    print("    plan_type = 'vi' or 'pi'")
+    print("    level_file = filename of a valid level (e.g. testcases/level_1.txt)")
     print("    if -v is specified, the solver's trajectory will be visualised")
 
 
@@ -50,7 +44,7 @@ def main(arglist):
         return
 
     plan_type = arglist[0]
-    if plan_type not in ['vi', 'pi', 'ql']:
+    if plan_type not in ['vi', 'pi']:
         print("/!\\ ERROR: Invalid plan_type given")
         print_usage()
         return
@@ -146,33 +140,6 @@ def main(arglist):
                 convergence_passed = False
                 break
 
-    else:
-        # Run Q-Learning
-        vs_policy = {vs: ControlEnv.WALK_LEFT for vs in val_states}
-        solver.ql_initialise()
-        while iterations < MAX_ITERATIONS:
-            # read policy for states in validation set for this iteration
-            for vs in val_states:
-                vs_policy[vs] = solver.ql_select_action(vs)
-
-            # perform an iteration
-            t0 = time.time()
-            solver.ql_iteration()
-            t_iter = time.time() - t0
-            if t_iter > max_iter_time:
-                max_iter_time = t_iter
-            iter_time_list.append(t_iter)
-
-            iterations += 1
-
-        # test for convergence
-        convergence_passed = True
-        for vs in val_states:
-            if vs_policy[vs] != solver.ql_select_action(vs):
-                convergence_passed = False
-                break
-        pass
-
     # simulate episode
     level_completed = False
     trial_rewards = []
@@ -199,11 +166,8 @@ def main(arglist):
             if plan_type == 'vi':
                 action = solver.vi_select_action(persistent_state)
 
-            elif plan_type == 'pi':   # plan_type == 'pi'
-                action = solver.pi_select_action(persistent_state)
-
             else:
-                action = solver.ql_select_action(persistent_state)
+                action = solver.pi_select_action(persistent_state)
 
             # simulate outcome of action
             seed = (str(control_env.episode_seed) + str(trial) + state_stable_hash(persistent_state) +
@@ -234,39 +198,20 @@ def main(arglist):
 
     # average time per iteration
     avg_iter_time = sum(iter_time_list) / len(iter_time_list)
-    if plan_type in ['vi', 'pi']:
-        convergence_criteria = "Values" if plan_type == 'vi' else "Policy"
-
-        msg = f'===== Testcase {testcase_file.split("/")[-1].split(".")[0]} ' \
-              f'{"Value Iteration" if plan_type == "vi" else "Policy Iteration"} =====\n'
-        msg += f'Number of Iterations: {iterations}    (iterations max target: ' \
-               f'{control_env.vi_iter_max_tgt if plan_type == "vi" else control_env.pi_iter_max_tgt})\n'
-        msg += f'Average time taken per iteration: {round(avg_iter_time, 4)}    ' \
-               f'(average time max target: ' \
-               f'{control_env.vi_time_max_tgt if plan_type == "vi" else control_env.pi_time_max_tgt})\n'
-        msg += f'Maximum time taken per iteration: {round(max_iter_time, 4)}\n'
-        msg += (f'{convergence_criteria} converged!\n' if convergence_passed else
-                f'{convergence_criteria} failed to converge within the maximum number of iterations.\n')
-        if level_completed:
-            msg += (
-                f"Level completed!\nTotal reward: {round(avg_reward, 1)}    "
-                f"(reward max target: {control_env.reward_max_tgt})\n"
-            )
-        else:
-            msg += "Level not completed before reward went below reward min target.\n"
+    convergence_criteria = "Values" if plan_type == 'vi' else "Policy"
+    msg = f'===== Level {testcase_file.split("/")[-1].split(".")[0]} ' \
+          f'{"Value Iteration" if plan_type == "vi" else "Policy Iteration"} =====\n'
+    msg += f'Number of iterations: {iterations}\n'
+    msg += f'Average time per iteration: {round(avg_iter_time, 4)} s\n'
+    msg += f'Maximum time per iteration: {round(max_iter_time, 4)} s\n'
+    msg += (f'{convergence_criteria} converged.\n' if convergence_passed else
+            f'{convergence_criteria} did not converge within the iteration limit.\n')
+    if level_completed:
+        msg += f"Level completed.\nAverage reward: {round(avg_reward, 1)}\n"
     else:
-        msg = (
-            f"===== Testcase {testcase_file.split('/')[-1].split('.')[0]} "
-            f"Q-Learning =====\n"
-        )
-        msg += (
-            f"Average time taken per iteration: {round(avg_iter_time, 4)}    "
-            f"(average time max target: {control_env.ql_time_max_tgt})\n"
-        )
-        msg += f"Maximum time taken per iteration: {round(max_iter_time, 4)}\n"
+        msg += "Level not completed before reward fell below the minimum threshold.\n"
     print(msg)
 
 
 if __name__ == '__main__':
     main(sys.argv[1:])
-

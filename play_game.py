@@ -7,8 +7,7 @@ from gui import Viewer
 """
 play_game.py
 
-Running this file launches an interactive game session. Becoming familiar with the game mechanics may be helpful in
-designing your solution.
+Running this file launches an interactive game session.
 
 The script takes 1 argument:
 - input_filename, which must be a valid testcase file (e.g. one of the provided files in the testcases directory)
@@ -16,7 +15,7 @@ The script takes 1 argument:
 When prompted for an action, type one of the available action strings (e.g. wr, wl, etc) and press enter to perform the
 entered action.
 
-COMP3702 Assignment 2 "Cheese Hunter" Support Code, 2025.
+The environment runner comes from the original Cheese Hunter support-code scaffold.
 """
 
 

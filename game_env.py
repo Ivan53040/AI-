@@ -5,10 +5,7 @@ from game_state import GameState
 """
 game_env.py
 
-This file contains a class representing a Cheese Hunter environment. You should make use of this class in your
-solver.
-
-COMP3702 Assignment 2 "Cheese Hunter" Support Code, 2025
+Cheese Hunter stochastic environment from the original support-code scaffold.
 """
 
 

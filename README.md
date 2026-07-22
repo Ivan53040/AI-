@@ -1,134 +1,94 @@
-AI – CheeseHunter MDP
+# Cheese Hunter MDP Solver
 
-📌 About
+Cheese Hunter is a compact planning lab for a stochastic grid world. The agent must reach a goal while accounting for action costs, collision penalties, uncertain movement, ladders, trapdoors, and terminal hazards.
 
-This repository contains support code and algorithm implementations for the COMP3702 Assignment 2: CheeseHunter MDP. The project demonstrates how to model a Markov Decision Process (MDP) and solve it using Value Iteration (VI), Policy Iteration (PI), and Q-learning.
+<p align="center">
+  <img src="gui_assets/player_mouse.png" alt="Cheese Hunter mouse agent" width="120">
+  <span>&nbsp;&nbsp;&nbsp;plans through uncertainty&nbsp;&nbsp;&nbsp;→&nbsp;&nbsp;&nbsp;</span>
+  <img src="gui_assets/goal_cheese.png" alt="Cheese Hunter goal" width="120">
+</p>
 
-The environment is stochastic and fully observable, with traps, levers, and goal tiles. The agent learns or plans optimal strategies to reach the goal while minimising penalties from traps and actions.
+This repository implements and compares two model-based planning strategies:
 
-Key highlights:
+- **Value Iteration** with in-place Bellman updates and an epsilon convergence threshold.
+- **Policy Iteration** with iterative policy evaluation and greedy improvement.
 
-- Implementation of Value Iteration and Policy Iteration for planning with a known model.
+## What I implemented
 
-- Q-learning for model-free reinforcement learning.
+The planning logic in `solver.py` includes:
 
-- Analysis of trapdoor probabilities, game-over penalties, and discount factors on policy decisions.
+- breadth-first enumeration of reachable states
+- cached valid actions and transition outcomes
+- expected-return Bellman backups over stochastic transitions
+- stable tie-breaking for deterministic policies
+- distance-aware state ordering for faster value propagation
+- iterative policy evaluation and improvement
 
-- Efficient environment handling with cached states, transitions, and valid actions.
+The environment, visualizer, reference dynamics, and level files originated from an educational support-code package. They are retained so the planning implementation can be run and evaluated; the solver itself is the main original contribution in this repository.
 
-This repository is ideal for studying classical AI planning vs. model-free RL in a controlled environment.
+## Planning loop
 
-📁 Repository Structure
+```mermaid
+flowchart LR
+    A["Enumerate reachable states"] --> B["Cache actions and transitions"]
+    B --> C["Evaluate expected returns"]
+    C --> D["Update values or policy"]
+    D --> E{"Converged?"}
+    E -- "No" --> C
+    E -- "Yes" --> F["Execute the policy"]
+```
 
-File / Folder	Description
+## Results
 
-- game_env.py	Simulates the CheeseHunter environment and movement rules.
+Representative measurements from the included levels showed Policy Iteration reaching a stable policy in fewer sweeps than Value Iteration:
 
-- game_state.py	Represents states (agent positions, lever status).
+| Level size | Value Iteration | Policy Iteration | Approx. total time, VI | Approx. total time, PI |
+| --- | ---: | ---: | ---: | ---: |
+| Small | 51 sweeps | 6 policy iterations / 18 evaluation sweeps | 0.006 s | 0.002 s |
+| Medium | 640 sweeps | 15 policy iterations / 45 evaluation sweeps | 0.461 s | 0.031 s |
+| Large | 443 sweeps | 16 policy iterations / 48 evaluation sweeps | 0.465 s | 0.052 s |
 
-- play_game.py	Interactive terminal game mode.
+These are local reference measurements, not universal benchmarks. Runtime depends on hardware and Python version.
 
-- solution.py	Starter template for implementing VI, PI, or Q-learning.
+## Run the solver
 
-- tester.py	Automated test harness for algorithm evaluation.
+The core planners use only the Python standard library. Python 3.10 or newer is recommended.
 
-- testcases/	Input files defining different environment layouts.
+```powershell
+python benchmark.py vi testcases/level_1.txt
+python benchmark.py pi testcases/level_1.txt
+```
 
-- Report.pdf	Detailed report with analysis, tables, and results.
+Add `-v` to visualize the first evaluated trajectory:
 
-- Spec.pdf	Assignment specification and requirements.
+```powershell
+python benchmark.py pi testcases/level_3.txt -v
+```
 
-🧠 MDP Components
+You can also explore a level manually:
 
-- States (S): Agent’s position on the grid; terminal states occur on goal or trap.
+```powershell
+python play_game.py testcases/level_1.txt
+```
 
-- Actions (A): walk left, walk right, jump, climb, drop, each with preconditions.
+## Project structure
 
-- Transition Function (T): Stochastic, includes ladder slips, jump offsets, trapdoor openings.
+```text
+solver.py          Value Iteration and Policy Iteration
+benchmark.py       convergence and policy evaluator
+game_env.py        stochastic environment interface
+game_state.py      state representation
+control/           reference environment used by the evaluator
+gui.py             Tkinter visualization
+play_game.py       manual environment runner
+testcases/         five example levels
+gui_assets/        visualization sprites
+```
 
-- Rewards (R): Action costs, trap penalties, goal rewards; used in Bellman updates.
+## Key takeaway
 
-The discount factor γ ensures convergence and balances short-term vs. long-term policy evaluation.
+Value Iteration is direct and predictable, but it may require many full state-space sweeps. Policy Iteration spends more work evaluating each policy and then converges in far fewer outer iterations. Caching transitions and restricting planning to reachable states materially reduce the cost of both approaches.
 
-🛠 Algorithms Implemented
-🔹 Value Iteration (VI)
+## Attribution
 
-- Uses synchronous Bellman backups across cached reachable states.
-
-- Converges when the maximum value change ≤ EPSILON.
-
-🔹 Policy Iteration (PI)
-
-- In-place Gauss–Seidel policy evaluation.
-
-- Greedy policy improvement with tie tolerance.
-
-- Faster convergence than VI in practice, especially on large maps.
-
-🔹 Q-learning
-
-- Model-free RL with sampled trajectories.
-
-- Learns optimal policy from experience rather than a known model.
-
-- Confirms optimal policy scores on all testcases, though slower than VI for large maps.
-
-🔹 Policy Behaviour Analysis
-
-- Policies adapt to trapdoor probability (p_T) and game-over penalty (G).
-
-- Low risk / low penalty → risky shortcuts preferred.
-
-- Medium risk / high penalty → mixed strategy.
-
-- High risk → safe detours dominate.
-
--Confirms Bellman optimality intuition: high expected penalty shifts policy toward safer paths.
-
-📊 Performance Observations
-
-Algorithm	Iterations	Time (s)	Notes
-
-- VI	51–640	0.0001–0.461	Gradual propagation across state space
-
-- PI	6–16	0.0003–0.052	Fewer iterations, slightly more per iteration
-
-- QL	N/A	0.0006–0.013	Model-free; converges with sufficient episodes
-
-- Observation: Model-based VI/PI converge faster than Q-learning but require a known environment model.
-
-- Trade-off: Q-learning is slower but does not require transition knowledge.
-
-🧠 Getting Started
-
-- Interactive Play
-
-- python play_game.py testcases/level_1.txt
-
-- Running Algorithm Evaluation
-
-- python tester.py [algorithm] [testcase_filename] [-v]
-
-- [algorithm] can be vi, pi, or qlearning.
-
--v enables trajectory visualisation.
-
-🎓 Learning Outcomes
-
-By completing this project, you demonstrate proficiency in:
-
-1. MDP Modelling & Analysis – Formulating state space, action space, transition dynamics, and reward functions for stochastic, fully observable environments.
-
-2. Classical Planning Algorithms – Implementing Value Iteration and Policy Iteration to compute optimal policies, understanding convergence, and balancing computational efficiency with policy quality.
-
-3. Reinforcement Learning – Applying Q-learning for model-free learning, exploring trade-offs between exploration, sample efficiency, and policy optimality.
-
-4. Heuristic Design & Admissibility – Designing heuristics (if integrated with A*) that capture movement costs, lever order, and action overheads while ensuring admissibility in A* search.
-
-5. Algorithm Evaluation & Experimentation – Measuring runtime, iteration count, convergence speed, and policy behaviour under varying trapdoor probabilities and penalties.
-
-6. Decision-Making under Uncertainty – Analysing how stochastic outcomes and penalties influence optimal paths and risk-sensitive strategies.
-
-7. Software Engineering Skills – Using state caching, precomputed valid actions, and outcome memoization to improve efficiency in AI simulations.
-
-8. Reporting & Communication – Documenting methodology, results, and insights clearly, including tables, charts, and structured explanations suitable for academic or portfolio presentation.
+The Cheese Hunter environment and evaluator scaffold were supplied as educational support code. This portfolio version removes submission material and personal identifiers while keeping that provenance explicit. Algorithm references include Sutton and Barto's *Reinforcement Learning: An Introduction* and standard treatments of Markov decision processes and dynamic programming.
